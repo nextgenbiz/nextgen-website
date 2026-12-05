@@ -92,9 +92,10 @@ const organizationLd = {
   ],
   address: {
     "@type": "PostalAddress",
-    streetAddress: "Drive in Road",
+    streetAddress: "Office No. 807/808, Shilp Business Gateway, Near Nirma University, SG Highway, Gota",
     addressLocality: "Ahmedabad",
-    postalCode: "380051",
+    addressRegion: "Gujarat",
+    postalCode: "382481",
     addressCountry: "IN",
   },
 };

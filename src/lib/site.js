@@ -36,8 +36,8 @@ export const OFFICES = [
     title: "Head Office",
     city: "Ahmedabad",
     address:
-      "8th Floor, Shilp Business Gateway Corporate Office, Beside Nirma University, S.G. Highway, Ahmedabad 380054",
-    map: "https://www.google.com/maps/search/?api=1&query=Shilp+Business+Gateway+S.G.+Highway+Ahmedabad+380054",
+      "Office No. 807/808, Shilp Business Gateway, Near Nirma University, SG Highway, Gota, Ahmedabad, Gujarat – 382481, India.",
+    map: "https://www.google.com/maps/search/?api=1&query=Shilp+Business+Gateway+SG+Highway+Gota+Ahmedabad+382481",
   },
   {
     title: "Pune Office",
