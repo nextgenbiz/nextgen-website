@@ -1,0 +1,26 @@
+/* New Year hero. Scoped to this module; nothing leaks into the rest of the site. */
+
+/* static night: first paint, and the fallback when WebGL is unavailable */
+.night {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(60rem 26rem at 78% 88%, rgba(240, 170, 70, 0.16), transparent 70%),
+    linear-gradient(180deg, #16307c 0%, #2b3f97 34%, #6b569f 56%, #c27a86 76%, #f3a765 100%);
+}
+.city { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(150px, 22vw, 300px); }
+
+/* keeps the copy side calm and dark so every word reads clearly */
+.shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(9, 25, 92, 0.9) 0%, rgba(10, 28, 100, 0.74) 26%, rgba(12, 32, 110, 0.34) 45%, transparent 60%); }
+@media (max-width: 1023px) { .shade { background: linear-gradient(180deg, rgba(9, 25, 92, 0.78) 0%, rgba(10, 28, 100, 0.62) 50%, transparent 66%); } }
+
+/* copy: lines slide up one after another, once */
+.line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.line > span { display: block; animation: lineUp 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 150ms + 200ms); }
+@keyframes lineUp { from { transform: translateY(110%); } }
+.gold { background: linear-gradient(180deg, #fff1b8 0%, #f0c24d 60%, #d49a26 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+
+.hat { cursor: pointer; touch-action: manipulation; animation: hatIn 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.75s backwards; }
+.hat svg { display: block; overflow: visible; }
+@keyframes hatIn { from { opacity: 0; translate: 0 -2.5rem; } }
+
+@media (prefers-reduced-motion: reduce) { .line > span, .hat { animation: none; } }

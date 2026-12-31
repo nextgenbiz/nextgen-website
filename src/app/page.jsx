@@ -1,7 +1,7 @@
 import Script from "next/script";
 import HomeHero from "@/components/home/HomeHero";
-import XmasHero from "@/components/home/XmasHero";
-import { XMAS } from "@/lib/season";
+import NewYearHero from "@/components/home/NewYearHero";
+import { NEW_YEAR } from "@/lib/season";
 import Ticker from "@/components/home/Ticker";
 import ServicesOverview from "@/components/home/ServicesOverview";
 import HowItWorks from "@/components/home/HowItWorks";
@@ -55,7 +55,7 @@ export default function Home() {
         src="https://cdn-in.pagesense.io/js/60064193730/f07b99df18894563bd538993af937091.js"
         strategy="afterInteractive"
       />
-      {XMAS ? <XmasHero /> : <HomeHero />}
+      {NEW_YEAR ? <NewYearHero /> : <HomeHero />}
       <Ticker />
       <ServicesOverview />
       <HowItWorks />

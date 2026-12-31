@@ -12,12 +12,6 @@ import { AWARD } from "@/data/content";
 const BTN =
   "inline-flex items-center justify-center gap-2 border-[3px] border-champion px-6 py-3 text-[15px] font-bold shadow-[5px_5px_0_0_#101D32] transition hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-[2px_2px_0_0_#101D32] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-heaven";
 
-// [left %, size px, fall seconds, start offset seconds]
-const SNOW = [
-  [6, 16, 14, 2], [18, 12, 11, 7], [31, 18, 16, 4], [44, 12, 12, 9], [57, 16, 15, 1],
-  [69, 12, 10, 6], [81, 18, 17, 3], [93, 14, 13, 8],
-];
-
 export default function HomeHero() {
   return (
     <section className="relative overflow-hidden border-b-[3px] border-champion bg-white">
@@ -26,15 +20,6 @@ export default function HomeHero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#101D32_1px,transparent_1px),linear-gradient(90deg,#101D32_1px,transparent_1px)] [background-size:44px_44px]"
       />
-
-      {/* Christmas: light snowfall (remove this block and the two stickers below after the season) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {SNOW.map(([left, size, dur, delay], i) => (
-          <span key={i} className="snowflake" style={{ left: `${left}%`, fontSize: size, animationDuration: `${dur}s`, animationDelay: `-${delay}s` }}>
-            ❄
-          </span>
-        ))}
-      </div>
 
       <Container className="relative grid items-center gap-12 pb-16 pt-28 md:pt-32 lg:grid-cols-12 lg:gap-10 lg:pb-20 lg:pt-32">
         <div className="lg:col-span-6">
@@ -78,10 +63,6 @@ export default function HomeHero() {
               className="h-auto w-full"
             />
           </div>
-          {/* Christmas decorations cut from the festive logo (public/xmas) */}
-          <Image src="/xmas/santa-hat.png" alt="" aria-hidden="true" width={189} height={117} className="pointer-events-none absolute -right-4 -top-12 z-10 w-28 rotate-[8deg] drop-shadow-[3px_4px_0_rgba(16,29,50,0.35)] sm:-right-6 sm:w-36" />
-          <Image src="/xmas/baubles.png" alt="" aria-hidden="true" width={86} height={101} className="pointer-events-none absolute left-[42%] -top-3 z-10 w-12 sm:w-16" />
-          <Image src="/xmas/gifts.png" alt="" aria-hidden="true" width={173} height={76} className="pointer-events-none absolute -bottom-8 -left-4 z-10 w-32 sm:-left-8 sm:w-44" />
           <p data-icon-trigger className="absolute -left-2 -top-5 flex -rotate-3 items-center gap-1.5 border-[3px] border-champion bg-white px-3 py-1.5 text-sm font-extrabold text-champion shadow-[4px_4px_0_0_#101D32] sm:-left-5">
             <Star className="h-4 w-4 fill-impact text-impact" aria-hidden="true" /> 4.9 on Google
           </p>
