@@ -1,0 +1,115 @@
+/* New Year's Eve hero. Everything is scoped to this module; nothing leaks into the rest of the site.
+   All motion is transform/opacity, slow and calm. Reduced-motion users get the finished, still scene. */
+
+.root { --mx: 0; --my: 0; --k: 1; --hh: 4.5rem; } /* --hh = fixed header height: decorations hang from under it */
+@media (max-width: 639px) { .root { --k: 0.74; } }
+
+/* ---------- night sky, spotlights, stars ---------- */
+.sky {
+  position: absolute; inset: 0; container-type: size;
+  background:
+    radial-gradient(900px 520px at 74% 44%, rgba(45, 110, 255, 0.5), transparent 62%),
+    radial-gradient(700px 420px at 6% 6%, rgba(15, 66, 192, 0.5), transparent 65%),
+    linear-gradient(180deg, #08153f 0%, #0a2672 45%, #0f42c0 100%);
+}
+.beam {
+  position: absolute; top: 0; width: 20rem; height: 78%; transform-origin: 50% 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  animation: sweep 16s ease-in-out infinite alternate;
+}
+@keyframes sweep { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+.star { position: absolute; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: twinkle 3.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.1); } }
+
+.city { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(150px, 22vw, 250px); pointer-events: none; }
+.win { animation: windowBlink 5s ease-in-out infinite; }
+@keyframes windowBlink { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.35; } }
+.beacon { animation: windowBlink 2.4s ease-in-out infinite; }
+
+/* ---------- slow fireworks ---------- */
+.burst { position: absolute; pointer-events: none; animation: burst 9s ease-out infinite backwards; }
+.burst svg { display: block; width: 100%; height: auto; overflow: visible; }
+@keyframes burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  12% { opacity: 1; }
+  62% { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* ---------- parallax + hanging decorations ---------- */
+.par { position: absolute; pointer-events: none; transform: translate3d(calc(var(--mx) * var(--d, 0) * 1px), calc(var(--my) * var(--d, 0) * 0.6px), 0); }
+
+.hang { position: absolute; top: var(--hh); z-index: 4; pointer-events: none; transform: translate3d(calc(var(--mx) * var(--d, 8) * 1px), 0, 0); }
+.swing { position: relative; left: -50%; transform-origin: 50% 0; animation: swing var(--dur, 6s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes swing { from { transform: rotate(calc(var(--amp, 3) * -1deg)); } to { transform: rotate(calc(var(--amp, 3) * 1deg)); } }
+.string { display: block; width: 1.5px; height: var(--len); margin: 0 auto; background: linear-gradient(#f4e3ad, #b9993f); }
+.thing { display: block; margin: 0 auto; width: calc(var(--s) * var(--k) * 1px); filter: drop-shadow(0 6px 6px rgba(2, 10, 50, 0.35)); }
+.thing svg { display: block; width: 100%; height: auto; }
+.glint { animation: twinkle 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+.bunting { position: absolute; top: var(--hh); width: 50%; z-index: 5; pointer-events: none; }
+.bunting svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 5px 5px rgba(2, 10, 50, 0.3)); }
+.buntingL { left: 0; }
+.buntingR { right: 0; transform: scaleX(-1); }
+.bulb { animation: bulb 3.4s ease-in-out infinite; }
+@keyframes bulb { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+.streamer { position: absolute; top: var(--hh); z-index: 3; width: 2rem; pointer-events: none; transform-origin: 50% 0; animation: sway 6s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
+
+/* ---------- balloons ---------- */
+.cluster { position: absolute; bottom: 0; z-index: 3; pointer-events: none; }
+.balloon { position: absolute; bottom: 0; left: var(--x); width: calc(var(--w) * var(--k) * 1px); transform-origin: 50% 100%; animation: bob var(--dur, 7s) ease-in-out var(--delay, 0s) infinite alternate; filter: drop-shadow(0 4px 5px rgba(2, 10, 50, 0.3)); }
+.balloon svg { display: block; width: 100%; height: auto; }
+@keyframes bob { from { transform: rotate(calc(var(--r) * 1deg - 2.4deg)); } to { transform: rotate(calc(var(--r) * 1deg + 2.4deg)); } }
+
+/* ---------- champagne flutes ---------- */
+.flutes { position: absolute; left: 58%; bottom: 12%; width: clamp(12rem, 19vw, 17rem); z-index: 3; pointer-events: none; }
+@media (max-width: 1023px) { .flutes { left: 54%; bottom: 6%; width: 10.5rem; } }
+@media (max-width: 639px) { .flutes { left: 8%; bottom: 6%; width: 9.5rem; } }
+.flutes svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 12px rgba(2, 10, 50, 0.35)); }
+.fluteL, .fluteR { transform-box: fill-box; transform-origin: 50% 100%; }
+.fluteL { animation: clinkL 6s ease-in-out infinite; }
+.fluteR { animation: clinkR 6s ease-in-out infinite; }
+@keyframes clinkL { 0%, 70%, 100% { transform: rotate(0deg); } 82% { transform: rotate(4deg); } 88% { transform: rotate(0.5deg); } }
+@keyframes clinkR { 0%, 70%, 100% { transform: rotate(0deg); } 82% { transform: rotate(-4deg); } 88% { transform: rotate(-0.5deg); } }
+.clink { transform-box: fill-box; transform-origin: center; opacity: 0; animation: clinkFlash 6s ease-out infinite; }
+@keyframes clinkFlash { 0%, 80% { opacity: 0; transform: scale(0.3) rotate(0deg); } 84% { opacity: 1; transform: scale(1.1) rotate(30deg); } 100% { opacity: 0; transform: scale(1.5) rotate(60deg); } }
+.bub { transform-box: fill-box; transform-origin: center; animation: fizz var(--dur, 3s) ease-in infinite; animation-delay: var(--delay, 0s); }
+@keyframes fizz { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(-46px); } }
+
+/* ---------- drifting glitter, and the occasional confetti ---------- */
+.fall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 8; container-type: size; }
+.spark { position: absolute; bottom: -10px; border-radius: 9999px; background: radial-gradient(circle, #fff 0 25%, #ffd56b 55%, rgba(255, 200, 80, 0) 75%); opacity: 0; animation: rise linear infinite; }
+@keyframes rise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(var(--dx, 20px), -90vh, 0); transform: translate3d(var(--dx, 20px), -96cqh, 0); }
+}
+.conf { position: absolute; top: -1rem; opacity: 0; animation: confetti var(--dur, 30s) linear var(--delay, 0s) infinite; }
+@keyframes confetti {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  3% { opacity: 0.95; }
+  38% { opacity: 0.95; transform: translate3d(var(--dx, 30px), 100vh, 0) rotate(560deg); transform: translate3d(var(--dx, 30px), 104cqh, 0) rotate(560deg); }
+  42%, 100% { opacity: 0; transform: translate3d(var(--dx, 30px), 100vh, 0) rotate(560deg); transform: translate3d(var(--dx, 30px), 104cqh, 0) rotate(560deg); }
+}
+
+/* ---------- copy ---------- */
+.line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.line > span { display: block; animation: lineUp 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 120ms + 200ms); }
+@keyframes lineUp { from { transform: translateY(110%); } }
+.gold { background: linear-gradient(180deg, #fff1b8 0%, #f0c24d 60%, #d49a26 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+
+@media (max-width: 639px) { .hideSm { display: none; } }
+
+/* ---------- reduced motion: the finished scene, nothing moves ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .swing, .streamer, .bulb, .star, .beam, .balloon, .fluteL, .fluteR, .clink, .bub, .win, .beacon, .glint, .line > span { animation: none !important; }
+  .burst { animation: none !important; opacity: 0.55; transform: translate(-50%, -50%); }
+  .fall { display: none; }
+  .hang, .par { transform: none; }
+  .star { opacity: 0.85; }
+}
