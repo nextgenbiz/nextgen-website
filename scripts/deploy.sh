@@ -4,7 +4,7 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/home/main/htdocs/nextgenbusiness.co.in}"
-PM2_NAME="${PM2_NAME:-nextgen}"
+PM2_NAME="${PM2_NAME:-nextgenbusiness}"
 BRANCH="${BRANCH:-main}"
 
 # non-interactive SSH sessions don't load nvm, so load it for node/npm/pm2
