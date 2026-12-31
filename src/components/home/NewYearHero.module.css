@@ -5,13 +5,13 @@
   position: absolute; inset: 0;
   background:
     radial-gradient(60rem 26rem at 78% 88%, rgba(240, 170, 70, 0.16), transparent 70%),
-    linear-gradient(180deg, #050d38 0%, #0a2272 60%, #123fae 100%);
+    linear-gradient(180deg, #16307c 0%, #2b3f97 34%, #6b569f 56%, #c27a86 76%, #f3a765 100%);
 }
 .city { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(150px, 22vw, 300px); }
 
 /* keeps the copy side calm and dark so every word reads clearly */
-.shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(3, 9, 42, 0.86) 0%, rgba(3, 9, 42, 0.7) 28%, rgba(3, 9, 42, 0.28) 48%, transparent 62%); }
-@media (max-width: 1023px) { .shade { background: linear-gradient(180deg, rgba(3, 9, 42, 0.72) 0%, rgba(3, 9, 42, 0.6) 52%, transparent 66%); } }
+.shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(9, 25, 92, 0.9) 0%, rgba(10, 28, 100, 0.74) 26%, rgba(12, 32, 110, 0.34) 45%, transparent 60%); }
+@media (max-width: 1023px) { .shade { background: linear-gradient(180deg, rgba(9, 25, 92, 0.78) 0%, rgba(10, 28, 100, 0.62) 50%, transparent 66%); } }
 
 /* copy: lines slide up one after another, once */
 .line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }

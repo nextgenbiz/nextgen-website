@@ -11,8 +11,8 @@ import s from "./NewYearHero.module.css";
 /**
  * New Year 2027 hero. Switch it on/off with NEW_YEAR in src/lib/season.js (HomeHero is the normal hero).
  *
- * The copy is plain HTML. Behind it sits a static night skyline (first paint, and the fallback when WebGL
- * is unavailable), and NewYearScene fades in over that. The scene never receives pointer events: this
+ * The copy is plain HTML. Behind it sits a static dawn sky (first paint; it gains a skyline when WebGL is
+ * unavailable), and NewYearScene fades in over that. The scene never receives pointer events: this
  * component forwards them, so links, buttons, text selection and scrolling keep working normally.
  */
 
@@ -55,10 +55,10 @@ const SKYLINE = (() => {
   return out;
 })();
 
-function StaticScene() {
+function StaticScene({ city }) {
   return (
     <div className={s.night} aria-hidden="true">
-      <svg className={s.city} viewBox="0 0 1440 250" preserveAspectRatio="xMidYMax slice">
+      {city && <svg className={s.city} viewBox="0 0 1440 250" preserveAspectRatio="xMidYMax slice">
         {SKYLINE.map((b) => (
           <g key={b.x}>
             <rect x={b.x} y={230 - b.h} width={b.w} height={b.h + 20} fill="#071447" />
@@ -66,7 +66,7 @@ function StaticScene() {
           </g>
         ))}
         <rect x="0" y="230" width="1440" height="20" fill="#040c36" />
-      </svg>
+      </svg>}
     </div>
   );
 }
@@ -103,6 +103,7 @@ export default function NewYearHero() {
   const hat = useRef(null);
   const paper = useRef(null);
   const [live, setLive] = useState(false);
+  const [failed, setFailed] = useState(false); // no WebGL: show the static skyline
   const onReady = useCallback((api) => { scene.current = api; setLive(true); }, []);
 
   // a click on the sky launches a firework; clicks on copy, links and buttons, or ending a text selection, do not
@@ -134,9 +135,9 @@ export default function NewYearHero() {
       onPointerLeave={() => scene.current?.leave()}
       onClick={onClick}
     >
-      <StaticScene />
+      <StaticScene city={failed} />
       <div className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${live ? "opacity-100" : "opacity-0"}`}>
-        <NewYearScene onReady={onReady} />
+        <NewYearScene onReady={onReady} onFail={() => setFailed(true)} />
       </div>
       <div className={s.shade} aria-hidden="true" />
       <div ref={paper} className="pointer-events-none absolute inset-0 z-30 overflow-hidden" aria-hidden="true" />
