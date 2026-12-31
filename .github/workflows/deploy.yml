@@ -1,32 +1,193 @@
-name: Deploy to server
+# Deploys the Nextgen website (Next.js) to the LIVE server (nextgenbusiness.co.in, CloudPanel site user "main").
+#
+# Manual only: Actions tab -> "Deploy Website to Live" -> Run workflow -> pick a branch (normally main).
+#
+# Required GitHub secret:
+#   WEBSITE_DEPLOY_SSH_KEY - private key whose public half is in /home/main/.ssh/authorized_keys
+#                            (a key made just for this site, no passphrase).
+#
+# Must exist on the server before the first run:
+#   - Node.js 20 or newer (nvm), pm2 and rsync for the site user "main"
+#   - .env in the site directory with LMS_API_URL, LMS_INTERNAL_SECRET and NEXT_PUBLIC_DOMAIN
+#     (NEXT_PUBLIC_* values are baked in at build time, so the real build happens on the server)
+#
+# Never overwritten or deleted on the server:
+#   .env*, node_modules/ and .next/ (rebuilt in place), archive/, site-backup/, logs/, .well-known/, *.zip
 
-# Merge/push to main -> SSH into the server -> pull, build, restart (scripts/deploy.sh).
-# Required repo secrets: SSH_HOST, SSH_USER, SSH_PORT, SSH_PRIVATE_KEY
+name: Deploy Website to Live
+
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:   # lets you re-run a deploy from the Actions tab
+  workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Never run two deploys at the same time; a second run waits for the first.
 concurrency:
-  group: deploy
+  group: deploy-website
   cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: 72.61.232.109
+  DEPLOY_USER: main
+  DEPLOY_PATH: /home/main/htdocs/nextgenbusiness.co.in
+  PM2_APP: nextgenbusiness
+  APP_PORT: 9999   # "next start -p 9999" in package.json
+  # Public host key of the server (not a secret) - protects against connecting to an impostor.
+  KNOWN_HOST: "72.61.232.109 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIBDRH3evu5mrfMBFRUCpzL3rbhdBMLmru3Ws/kHDmpG"
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy over SSH
+      - name: Check required secrets
         env:
-          HOST: ${{ secrets.SSH_HOST }}
-          USER: ${{ secrets.SSH_USER }}
-          PORT: ${{ secrets.SSH_PORT }}
-          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KEY: ${{ secrets.WEBSITE_DEPLOY_SSH_KEY }}
         run: |
-          mkdir -p ~/.ssh
-          echo "$KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p "${PORT:-22}" "$HOST" >> ~/.ssh/known_hosts
-          ssh -p "${PORT:-22}" "$USER@$HOST" 'bash -s' < scripts/deploy.sh
+          if [ -z "$SSH_KEY" ]; then
+            echo "::error::The GitHub secret WEBSITE_DEPLOY_SSH_KEY is missing. Nothing was deployed."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Everything is tried here first, so a broken release never reaches the live server.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Test build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          NEXT_PUBLIC_DOMAIN: nextgenbusiness.co.in
+        run: |
+          npm ci --no-audit --no-fund
+          npx next build
+
+      # After the build, so that no package script could read the key.
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.WEBSITE_DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/website_deploy_key)
+          printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
+          if ! ssh-keygen -y -P '' -f ~/.ssh/website_deploy_key > /dev/null 2>&1; then
+            echo "::error::WEBSITE_DEPLOY_SSH_KEY is not a usable private key without passphrase."
+            exit 1
+          fi
+
+      - name: Check the live server (changes nothing)
+        run: |
+          ssh -i ~/.ssh/website_deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_USER='$DEPLOY_USER' DEPLOY_PATH='$DEPLOY_PATH' PM2_APP='$PM2_APP' bash -s" <<'REMOTE'
+          set -euo pipefail
+          fail() { echo "::error::$1 Nothing was deployed."; exit 1; }
+
+          [ "$(id -un)" = "$DEPLOY_USER" ] || fail "Logged in as another user than $DEPLOY_USER."
+          [ -d "$DEPLOY_PATH" ] || fail "$DEPLOY_PATH does not exist."
+          [ "$(realpath "$DEPLOY_PATH")" = "$DEPLOY_PATH" ] || fail "$DEPLOY_PATH is a link to another directory."
+          cd "$DEPLOY_PATH"
+
+          # The upload deletes files that are not part of the website: never do that to another site.
+          if ! grep -qs '"name": "nextgen-website"' package.json; then
+            others=$(find . -mindepth 1 -maxdepth 1 ! -name '.env*' ! -name .well-known ! -name archive ! -name site-backup ! -name logs -printf '%f ')
+            [ -z "$others" ] || fail "The directory holds something else than the website: $others- move it away first."
+          fi
+
+          # Only names are printed, never values.
+          [ -r .env ] || fail "$DEPLOY_PATH/.env is missing."
+          value() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" .env | tail -n 1 | tr -d "\"'\r"; }
+          for name in LMS_API_URL LMS_INTERNAL_SECRET NEXT_PUBLIC_DOMAIN; do
+            [ -n "$(value "$name")" ] || fail "$name is missing in .env."
+          done
+
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] || fail "nvm is not installed for $DEPLOY_USER."
+          . "$NVM_DIR/nvm.sh"
+          command -v node > /dev/null || fail "Node.js is not installed for $DEPLOY_USER."
+          command -v pm2 > /dev/null || fail "pm2 is not installed for $DEPLOY_USER."
+          command -v rsync > /dev/null || fail "rsync is not installed."
+          [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || fail "Node.js 20 or newer is needed."
+          echo "Server is ready: $(id -un), $DEPLOY_PATH, Node $(node --version)"
+          REMOTE
+
+      - name: Upload code
+        run: |
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.gitignore' \
+            --exclude='.github/' \
+            --exclude='.claude/' \
+            --exclude='node_modules/' \
+            --exclude='.next/' \
+            --exclude='.env*' \
+            --exclude='/archive/' \
+            --exclude='/site-backup/' \
+            --exclude='/logs/' \
+            --exclude='/.well-known/' \
+            --exclude='*.log' \
+            --exclude='*.zip' \
+            -e "ssh -i ~/.ssh/website_deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes" \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+
+      - name: Install, build, restart
+        run: |
+          ssh -i ~/.ssh/website_deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' PM2_APP='$PM2_APP' APP_PORT='$APP_PORT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          export NVM_DIR="$HOME/.nvm"
+          . "$NVM_DIR/nvm.sh"
+          cd "$DEPLOY_PATH"
+
+          # next build reads .env itself (NEXT_PUBLIC_* values are baked in here)
+          echo "== npm ci"
+          NEXT_TELEMETRY_DISABLED=1 npm ci --include=dev --no-audit --no-fund < /dev/null
+          echo "== build"
+          NEXT_TELEMETRY_DISABLED=1 npx next build < /dev/null
+
+          echo "== restart"
+          if pm2 describe "$PM2_APP" > /dev/null 2>&1 < /dev/null; then
+            pm2 restart "$PM2_APP" --update-env < /dev/null
+          else
+            pm2 start npm --name "$PM2_APP" -- start < /dev/null
+          fi
+          pm2 save < /dev/null
+
+          echo "== health check"
+          for i in $(seq 1 15); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$APP_PORT/" || true)
+            if [ "$code" = "200" ]; then
+              echo "App is up (HTTP $code)"; exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::The app did not answer 200 on / (last code: $code). See: pm2 logs $PM2_APP"
+          exit 1
+          REMOTE
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/website_deploy_key
+
+      - name: Summary
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          {
+            echo "## Deploy Website to Live: $RESULT"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Site | https://nextgenbusiness.co.in |"
+            echo "| Branch | \`$BRANCH\` |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Directory | \`$DEPLOY_PATH\` |"
+            echo "| Started by | $GITHUB_ACTOR |"
+          } >> "$GITHUB_STEP_SUMMARY"
